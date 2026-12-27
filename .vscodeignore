@@ -1,0 +1,15 @@
+.vscode/**
+.vscode-test/**
+.git/**
+src/**
+test/**
+out/**
+node_modules/**
+icons/blood-logo.svg
+**/*.map
+**/*.ts
+**/*.vsix
+esbuild.mjs
+tsconfig.json
+package-lock.json
+.gitignore

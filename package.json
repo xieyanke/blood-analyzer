@@ -1,0 +1,142 @@
+{
+  "name": "blood-analyzer",
+  "displayName": "blood-analyzer",
+  "description": "Blood Language support for for Visual Studio Code.",
+  "version": "0.1.0",
+  "publisher": "xieyanke",
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/xieyanke/blood-analyzer#readme",
+  "bugs": {
+    "url": "https://github.com/xieyanke/blood-analyzer/issues"
+  },
+  "qna": "marketplace",
+  "icon": "icons/blood-icon.png",
+  "galleryBanner": {
+    "color": "#0e0e0e",
+    "theme": "dark"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xieyanke/blood-analyzer.git"
+  },
+  "engines": {
+    "vscode": "^1.91.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "keywords": [
+    "blood",
+    "lsp",
+    "language server",
+    "syntax highlighting",
+    "autocomplete"
+  ],
+  "activationEvents": [
+    "onLanguage:blood"
+  ],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "blood",
+        "aliases": [
+          "Blood",
+          "blood"
+        ],
+        "extensions": [
+          ".blood"
+        ],
+        "icon": {
+          "light": "./icons/blood-file.svg",
+          "dark": "./icons/blood-file.svg"
+        },
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "blood",
+        "scopeName": "source.blood",
+        "path": "./syntaxes/blood.tmLanguage.json"
+      }
+    ],
+    "breakpoints": [
+      {
+        "language": "blood"
+      }
+    ],
+    "commands": [
+      {
+        "command": "blood.restartServer",
+        "title": "Blood: Restart Language Server"
+      }
+    ],
+    "configuration": {
+      "title": "Blood",
+      "properties": {
+        "blood.lsp.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable the Blood language server (blood lsp)."
+        },
+        "blood.lsp.path": {
+          "type": "string",
+          "default": "blood",
+          "description": "Path to the blood CLI executable used to launch `blood lsp`."
+        },
+        "blood.lsp.args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "lsp"
+          ],
+          "description": "Arguments passed to the blood executable to start the language server."
+        },
+        "blood.trace.server": {
+          "type": "string",
+          "enum": [
+            "off",
+            "messages",
+            "verbose"
+          ],
+          "default": "off",
+          "description": "Traces communication between VS Code and the Blood language server."
+        },
+        "blood.completion.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable auto-completion for Blood keywords, primitive/prelude types, attributes, standard library, first-party packages, and third-party dependencies."
+        },
+        "blood.completion.includeFirstPartyPackages": {
+          "type": "boolean",
+          "default": true,
+          "description": "Include bundled first-party package signatures (`pkg.sig`) in `.` auto-completion."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run build",
+    "clean": "node -e \"const fs=require('fs');for(const d of ['dist','out'])fs.rmSync(d,{recursive:true,force:true})\"",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && node esbuild.mjs --production",
+    "build:dev": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "compile:tests": "tsc -p ./",
+    "test": "npm run compile:tests && node esbuild.mjs --production && node --test \"test/*.test.js\"",
+    "package": "npm run clean && vsce package --no-dependencies --out dist/"
+  },
+  "dependencies": {
+    "vscode-languageclient": "^12.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.91.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^5.9.3"
+  }
+}

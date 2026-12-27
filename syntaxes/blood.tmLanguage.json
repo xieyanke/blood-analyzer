@@ -1,0 +1,393 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Blood",
+  "scopeName": "source.blood",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#attributes" },
+    { "include": "#strings" },
+    { "include": "#characters" },
+    { "include": "#raw-identifier" },
+    { "include": "#namespace-declaration" },
+    { "include": "#function-declaration" },
+    { "include": "#type-declaration" },
+    { "include": "#keywords" },
+    { "include": "#constants" },
+    { "include": "#types" },
+    { "include": "#enum-variant-shorthand" },
+    { "include": "#function-call" },
+    { "include": "#numbers" },
+    { "include": "#operators" },
+    { "include": "#punctuation" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        {
+          "name": "comment.line.documentation.blood",
+          "begin": "///",
+          "end": "$"
+        },
+        {
+          "name": "comment.line.double-slash.blood",
+          "begin": "//",
+          "end": "$"
+        }
+      ]
+    },
+    "attributes": {
+      "patterns": [
+        {
+          "name": "meta.attribute.blood",
+          "begin": "(@[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*)(\\()",
+          "beginCaptures": {
+            "1": { "name": "entity.name.function.decorator.blood" },
+            "2": { "name": "punctuation.definition.parameters.begin.blood" }
+          },
+          "end": "\\)",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.parameters.end.blood" }
+          },
+          "patterns": [
+            { "include": "#comments" },
+            { "include": "#strings" },
+            { "include": "#characters" },
+            { "include": "#numbers" },
+            { "include": "#constants" },
+            { "include": "#types" },
+            { "include": "#nested-parens" },
+            { "include": "#punctuation" }
+          ]
+        },
+        {
+          "name": "entity.name.function.decorator.blood",
+          "match": "@[A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*"
+        }
+      ]
+    },
+    "nested-parens": {
+      "begin": "\\(",
+      "end": "\\)",
+      "patterns": [
+        { "include": "#comments" },
+        { "include": "#strings" },
+        { "include": "#characters" },
+        { "include": "#numbers" },
+        { "include": "#constants" },
+        { "include": "#types" },
+        { "include": "#nested-parens" },
+        { "include": "#punctuation" }
+      ]
+    },
+    "strings": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.raw.blood",
+          "begin": "\\br(#+)\"",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.blood" }
+          },
+          "end": "\"\\1",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.blood" }
+          }
+        },
+        {
+          "name": "string.quoted.double.raw.blood",
+          "begin": "\\br\"",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.blood" }
+          },
+          "end": "\"",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.blood" }
+          }
+        },
+        {
+          "name": "string.quoted.double.byte.blood",
+          "begin": "\\bb\"",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.blood" }
+          },
+          "end": "\"",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.blood" }
+          },
+          "patterns": [
+            { "include": "#string-escapes" }
+          ]
+        },
+        {
+          "name": "string.quoted.double.c.blood",
+          "begin": "\\bc\"",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.blood" }
+          },
+          "end": "\"",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.blood" }
+          },
+          "patterns": [
+            { "include": "#string-escapes" }
+          ]
+        },
+        {
+          "name": "string.quoted.double.blood",
+          "begin": "\"",
+          "beginCaptures": {
+            "0": { "name": "punctuation.definition.string.begin.blood" }
+          },
+          "end": "\"",
+          "endCaptures": {
+            "0": { "name": "punctuation.definition.string.end.blood" }
+          },
+          "patterns": [
+            { "include": "#string-escapes" },
+            { "include": "#string-interpolation" }
+          ]
+        }
+      ]
+    },
+    "string-escapes": {
+      "patterns": [
+        {
+          "name": "constant.character.escape.blood",
+          "match": "\\\\(?:x[0-9a-fA-F]{2}|u\\{[0-9a-fA-F_]+\\}|[nrt0\\\\\"'])"
+        }
+      ]
+    },
+    "string-interpolation": {
+      "patterns": [
+        {
+          "name": "constant.character.escape.dollar.blood",
+          "match": "\\$\\$"
+        },
+        {
+          "name": "meta.interpolation.blood",
+          "begin": "\\$\\{",
+          "beginCaptures": {
+            "0": { "name": "punctuation.section.interpolation.begin.blood" }
+          },
+          "end": "\\}",
+          "endCaptures": {
+            "0": { "name": "punctuation.section.interpolation.end.blood" }
+          },
+          "patterns": [
+            { "include": "$self" }
+          ]
+        },
+        {
+          "name": "meta.interpolation.blood",
+          "match": "(\\$)([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "punctuation.section.interpolation.begin.blood" },
+            "2": { "name": "variable.other.interpolated.blood" }
+          }
+        }
+      ]
+    },
+    "characters": {
+      "name": "string.quoted.single.blood",
+      "match": "'(?:\\\\(?:x[0-9a-fA-F]{2}|u\\{[0-9a-fA-F_]+\\}|[nrt0\\\\'\"])|[^\\\\'\\n])'"
+    },
+    "raw-identifier": {
+      "name": "variable.other.raw.blood",
+      "match": "\\br#[A-Za-z_][A-Za-z0-9_]*"
+    },
+    "namespace-declaration": {
+      "match": "\\b(namespace)\\s+([A-Za-z_][A-Za-z0-9_]*(?:\\.[A-Za-z_][A-Za-z0-9_]*)*)",
+      "captures": {
+        "1": { "name": "keyword.declaration.namespace.blood" },
+        "2": { "name": "entity.name.namespace.blood" }
+      }
+    },
+    "function-declaration": {
+      "patterns": [
+        {
+          "match": "\\b(fn)\\s+([A-Z][A-Za-z0-9_]*)(\\.)([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.declaration.function.blood" },
+            "2": { "name": "entity.name.type.blood" },
+            "3": { "name": "punctuation.accessor.dot.blood" },
+            "4": { "name": "entity.name.function.blood" }
+          }
+        },
+        {
+          "match": "\\b(fn)\\s+([A-Za-z_][A-Za-z0-9_]*)",
+          "captures": {
+            "1": { "name": "keyword.declaration.function.blood" },
+            "2": { "name": "entity.name.function.blood" }
+          }
+        }
+      ]
+    },
+    "type-declaration": {
+      "match": "\\b(struct|enum|union|trait|service|layer|bundle|type)\\s+([A-Z][A-Za-z0-9_]*(?:\\.[A-Z][A-Za-z0-9_]*)*)",
+      "captures": {
+        "1": { "name": "keyword.declaration.type.blood" },
+        "2": { "name": "entity.name.type.blood" }
+      }
+    },
+    "keywords": {
+      "patterns": [
+        {
+          "name": "keyword.control.blood",
+          "match": "\\b(?:if|else|match|for|in|while|loop|break|continue|return|defer|errdefer|try|catch|fail|provide|all|race|race_ok|scope|fork|assert)\\b"
+        },
+        {
+          "name": "keyword.declaration.blood",
+          "match": "\\b(?:namespace|fn|struct|enum|union|trait|impl|type|const|let|service|layer|bundle|test|extern)\\b"
+        },
+        {
+          "name": "storage.modifier.blood",
+          "match": "\\b(?:pub|priv|mut|move|view|linear|shareable)\\b"
+        },
+        {
+          "name": "keyword.other.blood",
+          "match": "\\b(?:needs|fails|from|requires|ensures|where|is|default|region|recur)\\b"
+        }
+      ]
+    },
+    "constants": {
+      "patterns": [
+        {
+          "name": "constant.language.boolean.blood",
+          "match": "\\b(?:true|false)\\b"
+        },
+        {
+          "name": "variable.language.self.blood",
+          "match": "\\bself\\b"
+        },
+        {
+          "name": "constant.other.blood",
+          "match": "\\b[A-Z][A-Z0-9_]{2,}\\b"
+        }
+      ]
+    },
+    "types": {
+      "patterns": [
+        {
+          "name": "support.type.primitive.blood",
+          "match": "\\b(?:u8|u16|u32|u64|i8|i16|i32|i64|f16|f32|f64|bool|str|simd|NoError)\\b"
+        },
+        {
+          "name": "support.type.prelude.blood",
+          "match": "\\b(?:Vec|Box|Option|Result|Map|Set|OrderedMap|SecureMap|VecDeque|Ordering|NotFound|Malformed|Overflow|Eq|Ord|Hash|Show|Copy|Clone|Default|Discard|Storable|Portable|Shareable|Shared|Mutex|Atomic|Channel|Sink|Task|Arena|Unsafe|Json)\\b"
+        },
+        {
+          "name": "entity.name.type.blood",
+          "match": "\\b[A-Z][A-Za-z0-9_]*\\b"
+        }
+      ]
+    },
+    "enum-variant-shorthand": {
+      "match": "(?<![A-Za-z0-9_\\)\\]])(\\.)([A-Z][A-Za-z0-9_]*)\\b",
+      "captures": {
+        "1": { "name": "punctuation.accessor.dot.blood" },
+        "2": { "name": "variable.other.enummember.blood" }
+      }
+    },
+    "function-call": {
+      "match": "\\b([a-z_][A-Za-z0-9_]*)(?=\\s*(?:<[^>{};\\n]*>)?\\s*\\()",
+      "captures": {
+        "1": { "name": "entity.name.function.call.blood" }
+      }
+    },
+    "numbers": {
+      "patterns": [
+        {
+          "name": "constant.numeric.hex.blood",
+          "match": "\\b0[xX][0-9a-fA-F][0-9a-fA-F_]*(?:[ui](?:8|16|32|64))?\\b"
+        },
+        {
+          "name": "constant.numeric.binary.blood",
+          "match": "\\b0[bB][01][01_]*(?:[ui](?:8|16|32|64))?\\b"
+        },
+        {
+          "name": "constant.numeric.octal.blood",
+          "match": "\\b0[oO][0-7][0-7_]*(?:[ui](?:8|16|32|64))?\\b"
+        },
+        {
+          "name": "constant.numeric.float.blood",
+          "match": "\\b[0-9][0-9_]*\\.[0-9][0-9_]*(?:[eE][+-]?[0-9_]+)?(?:f(?:16|32|64))?\\b"
+        },
+        {
+          "name": "constant.numeric.float.blood",
+          "match": "\\b[0-9][0-9_]*[eE][+-]?[0-9_]+(?:f(?:16|32|64))?\\b"
+        },
+        {
+          "name": "constant.numeric.integer.blood",
+          "match": "\\b[0-9][0-9_]*(?:[ui](?:8|16|32|64)|f(?:16|32|64))?\\b"
+        }
+      ]
+    },
+    "operators": {
+      "patterns": [
+        {
+          "name": "keyword.operator.range.blood",
+          "match": "\\.\\.=|\\.\\."
+        },
+        {
+          "name": "keyword.operator.arrow.blood",
+          "match": "->|=>"
+        },
+        {
+          "name": "keyword.operator.logical.blood",
+          "match": "&&|\\|\\||!"
+        },
+        {
+          "name": "keyword.operator.error.blood",
+          "match": "\\?\\?|\\?"
+        },
+        {
+          "name": "keyword.operator.comparison.blood",
+          "match": "==|!=|<=|>=|<|>"
+        },
+        {
+          "name": "keyword.operator.assignment.blood",
+          "match": "<<=|>>=|\\+=|-=|\\*=|/=|%=|&=|\\|=|\\^=|="
+        },
+        {
+          "name": "keyword.operator.bitwise.blood",
+          "match": "<<|>>|&|\\||\\^|~"
+        },
+        {
+          "name": "keyword.operator.arithmetic.blood",
+          "match": "[+\\-*/%]"
+        }
+      ]
+    },
+    "punctuation": {
+      "patterns": [
+        {
+          "name": "punctuation.brackets.curly.blood",
+          "match": "[{}]"
+        },
+        {
+          "name": "punctuation.brackets.square.blood",
+          "match": "[\\[\\]]"
+        },
+        {
+          "name": "punctuation.brackets.round.blood",
+          "match": "[()]"
+        },
+        {
+          "name": "punctuation.separator.comma.blood",
+          "match": ","
+        },
+        {
+          "name": "punctuation.separator.colon.blood",
+          "match": ":"
+        },
+        {
+          "name": "punctuation.terminator.statement.blood",
+          "match": ";"
+        },
+        {
+          "name": "punctuation.accessor.dot.blood",
+          "match": "\\."
+        }
+      ]
+    }
+  }
+}
