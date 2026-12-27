@@ -1,5 +1,5 @@
 {
-  "name": "blood-analyzer",
+  "name": "blood-lang-analyzer",
   "displayName": "blood-analyzer",
   "description": "Blood Language support for for Visual Studio Code.",
   "version": "0.1.0",
