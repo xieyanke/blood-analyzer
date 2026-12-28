@@ -2,7 +2,7 @@
   "name": "blood-lang-analyzer",
   "displayName": "blood-analyzer",
   "description": "Blood Language support for for Visual Studio Code.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "publisher": "xieyanke",
   "license": "Apache-2.0",
   "homepage": "https://github.com/xieyanke/blood-analyzer#readme",

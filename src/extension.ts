@@ -9,7 +9,8 @@ import { BloodCompletionProvider } from "./completionProvider";
 import {
   isMissingCommandError,
   normalizeServerArgs,
-  resolveServerCommand,
+  resolveServerCommandDetailed,
+  ServerCommandResolution,
 } from "./config";
 
 const CONFIG_SECTION = "blood.lsp";
@@ -18,7 +19,7 @@ const LANGUAGE_ID = "blood";
 const OUTPUT_CHANNEL_NAME = "Blood Language Server";
 
 let client: LanguageClient | undefined;
-let fileWatcher: vscode.FileSystemWatcher | undefined;
+let bloodFileWatcher: vscode.FileSystemWatcher | undefined;
 let outputChannel: vscode.LogOutputChannel | undefined;
 let completionProvider: BloodCompletionProvider | undefined;
 let lifecycleQueue: Promise<void> = Promise.resolve();
@@ -38,18 +39,52 @@ function getOutputChannel(): vscode.LogOutputChannel {
   return outputChannel;
 }
 
-function getResolvedCommand(): string {
+function getResolvedServerCommand(): ServerCommandResolution {
   const config = vscode.workspace.getConfiguration(CONFIG_SECTION);
-  return resolveServerCommand(config.get<string>("path"));
+  return resolveServerCommandDetailed(config.get<string>("path"));
+}
+
+function getResolvedCommand(): string {
+  return getResolvedServerCommand().command;
+}
+
+/**
+ * Watches Blood source files for the completion index and for the language
+ * client's `workspace/didChangeWatchedFiles` notifications.
+ *
+ * The watcher outlives the language client on purpose: `blood.lsp.enabled`
+ * only controls the server, so completion indexing must keep working when the
+ * server is disabled or restarting. `vscode-languageclient` only disposes the
+ * listeners it registers itself (see `FileSystemWatcherFeature.registerRaw`),
+ * so a shared watcher stays valid across client restarts.
+ */
+function createBloodFileWatcher(): vscode.FileSystemWatcher {
+  const watcher = vscode.workspace.createFileSystemWatcher("**/*.blood");
+  watcher.onDidChange((uri) => {
+    completionProvider?.indexFile(uri.fsPath);
+    completionProvider?.scheduleWorkspaceRefresh();
+  });
+  watcher.onDidCreate((uri) => {
+    completionProvider?.indexFile(uri.fsPath);
+    completionProvider?.scheduleWorkspaceRefresh();
+  });
+  watcher.onDidDelete((uri) => {
+    completionProvider?.removeFile(uri.fsPath);
+    completionProvider?.scheduleWorkspaceRefresh();
+  });
+  return watcher;
+}
+
+function getBloodFileWatcher(): vscode.FileSystemWatcher {
+  if (!bloodFileWatcher) {
+    bloodFileWatcher = createBloodFileWatcher();
+  }
+  return bloodFileWatcher;
 }
 
 async function stopClient(): Promise<void> {
   const activeClient = client;
   client = undefined;
-
-  const activeWatcher = fileWatcher;
-  fileWatcher = undefined;
-  activeWatcher?.dispose();
 
   if (activeClient) {
     await activeClient.stop().catch(() => undefined);
@@ -75,10 +110,22 @@ async function startClient(): Promise<void> {
     return;
   }
 
-  const command = getResolvedCommand();
+  const channel = getOutputChannel();
+  const resolution = getResolvedServerCommand();
+  const command = resolution.command;
+
+  // Pre-flight check: `vscode-languageclient` rejects with a string when the
+  // spawn fails, so detect the missing executable before starting the client.
+  if (!resolution.found) {
+    channel.appendLine(
+      `Failed to start Blood language server: executable "${command}" was not found.`
+    );
+    void showMissingServerError(command);
+    return;
+  }
+
   const args = normalizeServerArgs(config.get<unknown>("args"));
   const cwd = vscode.workspace.workspaceFolders?.[0]?.uri.fsPath;
-  const channel = getOutputChannel();
 
   const serverOptions: ServerOptions = {
     command,
@@ -86,24 +133,10 @@ async function startClient(): Promise<void> {
     options: cwd ? { cwd } : undefined,
   };
 
-  fileWatcher = vscode.workspace.createFileSystemWatcher("**/*.blood");
-  fileWatcher.onDidChange((uri) => {
-    completionProvider?.indexFile(uri.fsPath);
-    completionProvider?.scheduleWorkspaceRefresh();
-  });
-  fileWatcher.onDidCreate((uri) => {
-    completionProvider?.indexFile(uri.fsPath);
-    completionProvider?.scheduleWorkspaceRefresh();
-  });
-  fileWatcher.onDidDelete((uri) => {
-    completionProvider?.removeFile(uri.fsPath);
-    completionProvider?.scheduleWorkspaceRefresh();
-  });
-
   const clientOptions: LanguageClientOptions = {
     documentSelector: [{ scheme: "file", language: LANGUAGE_ID }],
     synchronize: {
-      fileEvents: fileWatcher,
+      fileEvents: getBloodFileWatcher(),
     },
     outputChannel: channel,
     revealOutputChannelOn: RevealOutputChannelOn.Never,
@@ -168,6 +201,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   completionProvider.reloadAll(getResolvedCommand());
   context.subscriptions.push(completionProvider);
 
+  // Owned by the extension rather than the language client so completion
+  // indexing keeps working while the server is disabled or restarting.
+  context.subscriptions.push(getBloodFileWatcher());
+
   context.subscriptions.push(
     vscode.languages.registerCompletionItemProvider(
       { scheme: "file", language: LANGUAGE_ID },
@@ -226,5 +263,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 }
 
 export function deactivate(): Thenable<void> {
-  return enqueue(() => stopClient());
+  return enqueue(async () => {
+    await stopClient();
+    // Disposed through `context.subscriptions`; drop the reference so a later
+    // activation in the same extension host creates a fresh watcher.
+    bloodFileWatcher = undefined;
+  });
 }
